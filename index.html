@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0e1411">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="홈트 30">
+<title>오늘도 한 칸 · 30일 홈트</title>
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%230e1411'/%3E%3Ctext x='90' y='118' font-size='90' text-anchor='middle' fill='%237ff0a3'%3E%F0%9F%92%AA%3C/text%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#0e1411; --card:#18211c; --line:#283831; --accent:#7ff0a3;
+    --hard:#f0a37f; --passbg:#2a2622; --passfg:#e0b46a; --text:#eaf2ee; --muted:#7d8c84;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg); color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,'Pretendard',system-ui,sans-serif;
+    min-height:100vh;
+  }
+  #app{max-width:460px; margin:0 auto; padding:calc(28px + env(safe-area-inset-top)) 20px calc(60px + env(safe-area-inset-bottom));}
+  button{font-family:inherit; cursor:pointer; border:none;}
+  input{font-family:inherit;}
+
+  .kicker{color:var(--accent); font-size:12px; font-weight:700; letter-spacing:2px; text-transform:uppercase;}
+  .title{font-size:32px; font-weight:800; margin:6px 0 0; letter-spacing:-1px;}
+  .sub{color:var(--muted); margin:8px 0 0; font-size:13.5px;}
+
+  /* setup */
+  .setup{padding-top:40px; text-align:center;}
+  .date-input,.input{width:100%; background:var(--card); border:none; box-shadow:inset 0 0 0 1.5px var(--line);
+    border-radius:14px; padding:15px; color:var(--text); font-size:16px; color-scheme:dark;}
+  .start-btn{width:100%; margin-top:14px; background:var(--accent); color:#08110a; border-radius:14px;
+    padding:16px; font-weight:800; font-size:16px; display:flex; align-items:center; justify-content:center; gap:4px;}
+
+  .header-top{display:flex; justify-content:space-between; align-items:flex-start;}
+  .icon-btn{background:var(--card); color:var(--text); width:42px; height:42px; border-radius:999px;
+    display:flex; align-items:center; justify-content:center; box-shadow:inset 0 0 0 1.5px var(--line); font-size:18px;}
+
+  .today-card{background:linear-gradient(135deg,#1c2a22,#18211c); border-radius:20px; padding:18px 20px;
+    margin:16px 0; box-shadow:inset 0 0 0 1.5px var(--line);}
+  .today-date{display:flex; align-items:center; gap:6px; color:var(--muted); font-size:12.5px; font-weight:600; margin-bottom:8px;}
+  .today-big{font-size:24px; font-weight:800; letter-spacing:-.5px;}
+  .today-cta{margin-top:10px; color:var(--accent); font-weight:700; font-size:15px;}
+  .today-done{margin-top:10px; color:var(--accent); font-weight:700; font-size:15px;}
+  .today-pass{margin-top:10px; color:var(--passfg); font-weight:700; font-size:15px;}
+
+  .missed{display:flex; align-items:center; gap:8px; background:var(--passbg); border-radius:12px;
+    padding:11px 14px; margin-bottom:16px; font-size:13px; font-weight:600; color:var(--passfg);}
+
+  .stats{display:flex; gap:9px; margin-bottom:16px;}
+  .stat{flex:1; background:var(--card); border-radius:16px; padding:14px 8px; text-align:center; box-shadow:inset 0 0 0 1.5px var(--line);}
+  .stat-num{font-size:26px; font-weight:800; line-height:1; letter-spacing:-1px;}
+  .stat-den{font-size:14px; color:var(--muted); font-weight:600;}
+  .stat-lab{color:var(--muted); font-size:12px; font-weight:600; margin-top:6px;}
+
+  .bar-track{height:10px; background:var(--card); border-radius:999px; overflow:hidden; box-shadow:inset 0 0 0 1.5px var(--line);}
+  .bar-fill{height:100%; background:var(--accent); border-radius:999px; transition:width .4s ease;}
+  .bar-meta{display:flex; justify-content:space-between; font-size:12.5px; margin:8px 0 22px; font-weight:600;}
+
+  .week{margin-bottom:16px;}
+  .week-lab{font-size:11px; font-weight:700; color:var(--muted); letter-spacing:2px; margin-bottom:8px;}
+  .week-grid{display:grid; grid-template-columns:repeat(7,1fr); gap:8px;}
+
+  .cell{position:relative; aspect-ratio:1; border-radius:13px; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; transition:transform .12s ease;}
+  .cell:active{transform:scale(.94);}
+  .cell-day{font-weight:700; font-size:14px;}
+  .cell-cal{font-size:8.5px; font-weight:700; opacity:.85; margin-top:1px;}
+  .cell-mini{position:absolute; top:5px; right:5px; opacity:.55; font-size:9px;}
+  .cell.empty{background:var(--card); color:var(--muted); box-shadow:inset 0 0 0 1.5px var(--line);}
+  .cell.done{background:var(--accent); color:#08110a; box-shadow:0 4px 14px -4px var(--accent);}
+  .cell.pass{background:var(--passbg); color:var(--passfg);}
+  .cell.today{box-shadow:0 0 0 2.5px var(--accent), 0 0 0 5px rgba(127,240,163,.2);}
+  .cell.missed.empty{box-shadow:inset 0 0 0 1.5px var(--passfg); color:var(--passfg);}
+
+  .reset-btn{width:100%; background:transparent; color:var(--muted); border-radius:12px; padding:12px;
+    font-weight:600; display:flex; align-items:center; justify-content:center; gap:6px; font-size:13px;
+    margin-top:8px; box-shadow:inset 0 0 0 1.5px var(--line);}
+
+  .overlay{position:fixed; inset:0; background:rgba(0,0,0,.55); -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px);
+    display:flex; align-items:flex-end; justify-content:center; z-index:50; padding:14px;}
+  .panel{background:var(--bg); width:100%; max-width:432px; border-radius:24px; padding:20px;
+    box-shadow:0 0 0 1px var(--line); max-height:92vh; overflow-y:auto; padding-bottom:calc(20px + env(safe-area-inset-bottom));}
+  .panel-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;}
+  .panel-kicker{color:var(--accent); font-size:11px; font-weight:700; letter-spacing:2px;}
+  .panel-day{font-size:26px; font-weight:800; line-height:1; display:flex; align-items:baseline;}
+  .panel-date{font-size:14px; color:var(--muted); font-weight:600; margin-left:8px;}
+  .close-btn{background:var(--card); color:var(--muted); border-radius:999px; padding:8px 16px; font-weight:600;}
+
+  .thumb{position:relative; display:block; border-radius:16px; overflow:hidden; margin-bottom:12px; text-decoration:none;}
+  .thumb img{width:100%; display:block; aspect-ratio:16/9; object-fit:cover;}
+  .thumb-play{position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); background:rgba(0,0,0,.55);
+    border-radius:999px; width:48px; height:48px; display:flex; align-items:center; justify-content:center; font-size:22px;}
+  .thumb-title{position:absolute; left:0; bottom:0; right:0; padding:20px 12px 10px;
+    background:linear-gradient(transparent,rgba(0,0,0,.8)); color:#fff; font-size:13px; font-weight:600;}
+  .thumb-empty{background:var(--card); border-radius:16px; padding:30px 0; text-align:center; color:var(--muted);
+    margin-bottom:12px; font-size:14px; box-shadow:inset 0 0 0 1.5px var(--line);}
+
+  .input2{width:100%; background:var(--card); border:none; box-shadow:inset 0 0 0 1.5px var(--line);
+    border-radius:12px; padding:13px 14px; color:var(--text); font-size:14px; margin-bottom:8px;}
+  .section-lab{display:flex; align-items:center; gap:5px; font-size:12.5px; font-weight:700; color:var(--muted); margin:10px 0 8px;}
+  .int-row{display:flex; gap:8px; margin-bottom:4px;}
+  .int-btn{flex:1; padding:12px 6px; border-radius:13px; background:var(--card); display:flex; flex-direction:column; gap:2px;
+    box-shadow:inset 0 0 0 1.5px var(--line); transition:transform .1s ease;}
+  .int-btn:active{transform:scale(.96);}
+  .int-btn.active{box-shadow:none;}
+  .int-btn.active .int-lab, .int-btn.active .int-desc{color:#08110a !important;}
+  .int-lab{font-weight:700; font-size:14px; color:var(--text);}
+  .int-desc{font-size:10.5px; color:var(--muted);}
+
+  .cal-preview{background:var(--card); border-radius:12px; padding:14px; text-align:center; margin:10px 0;
+    font-size:14px; font-weight:600; box-shadow:inset 0 0 0 1.5px var(--line);}
+  .save-btn{width:100%; background:var(--line); color:var(--text); border-radius:12px; padding:12px; font-weight:700;
+    display:flex; align-items:center; justify-content:center; gap:6px; margin-bottom:16px; font-size:14px;}
+  .check-row{display:flex; gap:10px; margin-bottom:12px;}
+  .big-btn{flex:1; padding:16px 8px; border-radius:16px; font-size:15px; font-weight:700; transition:transform .1s ease;}
+  .big-btn:active{transform:scale(.97);}
+  .done-btn{background:var(--card); color:var(--accent); box-shadow:inset 0 0 0 2px var(--accent);}
+  .done-btn.active{background:var(--accent); color:#08110a; box-shadow:0 6px 18px -6px var(--accent);}
+  .pass-btn{background:var(--card); color:var(--passfg); box-shadow:inset 0 0 0 2px var(--passfg);}
+  .pass-btn.active{background:var(--passbg); color:var(--passfg);}
+  .clear-btn{width:100%; background:transparent; color:var(--muted); border-radius:12px; padding:10px; font-weight:600;
+    display:flex; align-items:center; justify-content:center; gap:6px; font-size:13px;}
+
+  .field2{display:flex; gap:10px; margin-bottom:10px;}
+  .field{flex:1; display:flex; flex-direction:column; gap:6px;}
+  .field-lab{font-size:12px; font-weight:700; color:var(--muted);}
+  .sex-row{display:flex; gap:8px;}
+  .sex-btn{flex:1; padding:12px; border-radius:11px; font-weight:700; font-size:14px; background:var(--card);
+    color:var(--muted); box-shadow:inset 0 0 0 1.5px var(--line);}
+  .sex-btn.active{background:var(--accent); color:#08110a; box-shadow:none;}
+  .bmr-box{background:var(--card); border-radius:12px; padding:13px; text-align:center; font-size:13.5px;
+    margin-top:6px; box-shadow:inset 0 0 0 1.5px var(--line);}
+  .note{color:var(--muted); font-size:11.5px; margin-top:12px; line-height:1.5;}
+  b.accent{color:var(--accent);}
+
+  .install-tip{margin-top:20px; background:var(--card); border-radius:14px; padding:14px 16px; font-size:12.5px;
+    color:var(--muted); line-height:1.6; box-shadow:inset 0 0 0 1.5px var(--line);}
+  .install-tip b{color:var(--text);}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+const TOTAL_DAYS = 30;
+const INTENSITY = [
+  { key:"light", label:"가볍게", desc:"스트레칭·요가", met:3.0, color:"#7fd0f0" },
+  { key:"moderate", label:"보통", desc:"맨몸·홈트", met:5.0, color:"#7ff0a3" },
+  { key:"hard", label:"빡세게", desc:"HIIT·서킷", met:8.0, color:"#f0a37f" },
+];
+const WEEKDAYS = ["일","월","화","수","목","금","토"];
+const LS = "homeworkout30:v1";
+
+// ---- state ----
+let state = {
+  days: {},
+  profile: { height:"", weight:"", age:"", sex:"male" },
+  startDate: null,
+};
+for (let i=1;i<=TOTAL_DAYS;i++) state.days[i] = emptyDay();
+
+let ui = { activeDay:null, showProfile:false, draft:null };
+
+function emptyDay(){ return { status:null, url:"", videoId:null, title:"", intensity:"moderate", minutes:"", calories:0 }; }
+
+function load(){
+  try{
+    const raw = localStorage.getItem(LS);
+    if(raw){
+      const p = JSON.parse(raw);
+      if(p.days) state.days = p.days;
+      if(p.profile) state.profile = p.profile;
+      if(p.startDate) state.startDate = p.startDate;
+    }
+  }catch(e){}
+}
+function save(){
+  try{ localStorage.setItem(LS, JSON.stringify(state)); }catch(e){}
+}
+
+// ---- helpers ----
+function getVideoId(url){
+  if(!url) return null;
+  const m = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/shorts\/)([A-Za-z0-9_-]{11})/);
+  return m ? m[1] : null;
+}
+function calcCalories(met, weight, minutes){
+  if(!weight || !minutes) return 0;
+  return Math.round(met * weight * (minutes/60));
+}
+function calcBMR(p){
+  const w=+p.weight, h=+p.height, a=+p.age;
+  if(!w||!h||!a) return null;
+  const base = 10*w + 6.25*h - 5*a;
+  return Math.round(p.sex==="female" ? base-161 : base+5);
+}
+function pad(n){ return String(n).padStart(2,"0"); }
+function todayStr(){ const d=new Date(); return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
+function dateOfDay(startStr, dayNum){
+  const [y,m,d]=startStr.split("-").map(Number);
+  const dt=new Date(y,m-1,d); dt.setDate(dt.getDate()+(dayNum-1)); return dt;
+}
+function currentDayNumber(startStr){
+  if(!startStr) return null;
+  const [y,m,d]=startStr.split("-").map(Number);
+  const start=new Date(y,m-1,d);
+  const now=new Date(); const t=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  const diff=Math.round((t-start)/86400000)+1;
+  if(diff<1||diff>TOTAL_DAYS) return null;
+  return diff;
+}
+function esc(s){ return (s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+// ---- derived ----
+function stats(){
+  const vals = Object.values(state.days);
+  const doneCount = vals.filter(d=>d.status==="done").length;
+  const passCount = vals.filter(d=>d.status==="pass").length;
+  const totalCalories = vals.reduce((s,d)=>s+(d.status==="done"?(d.calories||0):0),0);
+  const pct = Math.round(doneCount/TOTAL_DAYS*100);
+  return {doneCount,passCount,totalCalories,pct};
+}
+function missedList(todayNum){
+  const arr=[];
+  if(todayNum) for(let i=1;i<todayNum;i++) if(state.days[i].status===null) arr.push(i);
+  return arr;
+}
+function streakCount(todayNum){
+  if(!todayNum){
+    let s=0, started=false;
+    for(let i=TOTAL_DAYS;i>=1;i--){
+      if(!started && state.days[i].status===null) continue;
+      started=true;
+      if(state.days[i].status==="done") s++; else break;
+    }
+    return s;
+  }
+  let s=0;
+  for(let i=todayNum;i>=1;i--){
+    if(state.days[i].status==="done") s++;
+    else if(state.days[i].status==="pass") continue;
+    else if(i===todayNum) continue;
+    else break;
+  }
+  return s;
+}
+
+// ---- render ----
+function render(){
+  const app = document.getElementById("app");
+
+  if(!state.startDate){
+    app.innerHTML = `
+      <div class="setup">
+        <div class="kicker">30일 홈트 챌린지</div>
+        <h1 class="title">언제 시작할까요?</h1>
+        <p class="sub">고른 날이 Day 1이 되고, 30일 뒤가 마지막 날이에요.</p>
+        <input type="date" class="date-input" id="startpick" value="${todayStr()}" style="margin-top:24px">
+        <button class="start-btn" id="startBtn">챌린지 시작하기 ›</button>
+        <div class="install-tip">
+          <b>홈 화면에 추가하면 앱처럼 열려요</b><br>
+          · 아이폰(사파리): 공유 버튼 → '홈 화면에 추가'<br>
+          · 안드로이드(크롬): 메뉴 ⋮ → '홈 화면에 추가'
+        </div>
+      </div>`;
+    document.getElementById("startBtn").onclick = ()=>{
+      const v = document.getElementById("startpick").value || todayStr();
+      state.startDate = v; save(); render();
+    };
+    return;
+  }
+
+  const todayNum = currentDayNumber(state.startDate);
+  const {doneCount,passCount,totalCalories,pct} = stats();
+  const missed = missedList(todayNum);
+  const streak = streakCount(todayNum);
+  const bmr = calcBMR(state.profile);
+
+  // today card content
+  let todayHtml="";
+  if(todayNum){
+    const d = dateOfDay(state.startDate, todayNum);
+    const dateLbl = `${d.getMonth()+1}월 ${d.getDate()}일 (${WEEKDAYS[d.getDay()]})`;
+    const day = state.days[todayNum];
+    let inner;
+    if(day.status==="done") inner = `<div class="today-done">✓ 오늘 운동 완료!${day.calories>0?` · ${day.calories} kcal`:""}</div>`;
+    else if(day.status==="pass") inner = `<div class="today-pass">오늘은 패쓰한 날이에요</div>`;
+    else inner = `<div class="today-cta">탭해서 오늘 운동 기록하기 ›</div>`;
+    todayHtml = `
+      <div class="today-card" data-open="${todayNum}">
+        <div class="today-date">📅 ${dateLbl}</div>
+        <div class="today-big">오늘은 <b class="accent">Day ${todayNum}</b></div>
+        ${inner}
+      </div>`;
+  } else {
+    const [y,m,dd]=state.startDate.split("-").map(Number);
+    const start=new Date(y,m-1,dd);
+    const now=new Date(); const t=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+    const diff=Math.round((t-start)/86400000)+1;
+    let msg = diff<1 ? `시작 ${1-diff}일 전이에요` : "챌린지 30일이 끝났어요 🎉";
+    const d2 = new Date();
+    todayHtml = `
+      <div class="today-card">
+        <div class="today-date">📅 ${d2.getMonth()+1}월 ${d2.getDate()}일 (${WEEKDAYS[d2.getDay()]})</div>
+        <div class="today-big">${msg}</div>
+      </div>`;
+  }
+
+  // weeks
+  let weeksHtml="";
+  for(let w=0;w<4;w++){
+    const start=w*7+1, end=Math.min(start+6,TOTAL_DAYS);
+    let cells="";
+    for(let n=start;n<=end;n++){
+      const d=state.days[n];
+      let cls="cell "+(d.status==="done"?"done":d.status==="pass"?"pass":"empty");
+      if(n===todayNum) cls+=" today";
+      if(missed.includes(n)) cls+=" missed";
+      let extra="";
+      if(d.status==="done") extra+=`<span>✓</span>`;
+      if(d.status==="pass") extra+=`<span>✕</span>`;
+      if(d.status==="done"&&d.calories>0) extra+=`<span class="cell-cal">${d.calories}</span>`;
+      if(d.videoId&&d.status===null) extra+=`<span class="cell-mini">▶</span>`;
+      cells+=`<button class="${cls}" data-open="${n}"><span class="cell-day">${n}</span>${extra}</button>`;
+    }
+    weeksHtml+=`<div class="week"><div class="week-lab">WEEK ${w+1}</div><div class="week-grid">${cells}</div></div>`;
+  }
+
+  const missedHtml = missed.length ?
+    `<div class="missed" data-open="${missed[0]}">⚠️ 못 채운 날 ${missed.length}개 — Day ${missed.join(", ")}</div>` : "";
+
+  app.innerHTML = `
+    <div class="header-top">
+      <div>
+        <div class="kicker">30일 홈트 챌린지</div>
+        <h1 class="title">오늘도 한 칸</h1>
+      </div>
+      <button class="icon-btn" id="profileBtn">👤</button>
+    </div>
+    <p class="sub">${state.profile.weight ? `체중 ${esc(state.profile.weight)}kg 기준 · 칼로리 자동 계산` : "프로필을 입력하면 칼로리가 계산돼요 →"}</p>
+
+    ${todayHtml}
+    ${missedHtml}
+
+    <div class="stats">
+      <div class="stat"><div class="stat-num">${doneCount}<span class="stat-den">/30</span></div><div class="stat-lab">해냄</div></div>
+      <div class="stat"><div class="stat-num" style="color:var(--accent)">${totalCalories.toLocaleString()}</div><div class="stat-lab">누적 kcal</div></div>
+      <div class="stat"><div class="stat-num">🔥${streak}</div><div class="stat-lab">연속</div></div>
+    </div>
+
+    <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+    <div class="bar-meta"><span>${pct}% 달성</span><span style="color:var(--muted)">패쓰 ${passCount} · 남은 칸 ${TOTAL_DAYS-doneCount-passCount}</span></div>
+
+    ${weeksHtml}
+
+    <button class="reset-btn" id="resetBtn">🗑 전체 기록 초기화</button>
+  `;
+
+  // bind
+  app.querySelectorAll("[data-open]").forEach(el=>{
+    el.onclick = ()=> openDay(+el.getAttribute("data-open"));
+  });
+  document.getElementById("profileBtn").onclick = ()=>{ ui.showProfile=true; renderModal(); };
+  document.getElementById("resetBtn").onclick = ()=>{
+    if(confirm("모든 운동 기록을 지울까요? (프로필·시작일은 유지)")){
+      for(let i=1;i<=TOTAL_DAYS;i++) state.days[i]=emptyDay();
+      save(); render();
+    }
+  };
+
+  renderModal();
+}
+
+function openDay(n){
+  const d = state.days[n];
+  ui.activeDay = n;
+  ui.draft = { url:d.url||"", title:d.title||"", intensity:d.intensity||"moderate", minutes:d.minutes||"" };
+  renderModal();
+}
+
+function renderModal(){
+  let mount = document.getElementById("modal-mount");
+  if(!mount){
+    mount = document.createElement("div");
+    mount.id = "modal-mount";
+    document.body.appendChild(mount);
+  }
+
+  if(ui.showProfile){ mount.innerHTML = profileModalHtml(); bindProfile(mount); return; }
+  if(ui.activeDay!=null){ mount.innerHTML = dayModalHtml(); bindDay(mount); return; }
+  mount.innerHTML = "";
+}
+
+function profileModalHtml(){
+  const p = state.profile;
+  const bmr = calcBMR(p);
+  return `
+  <div class="overlay" data-close="1">
+    <div class="panel" data-stop="1">
+      <div class="panel-head"><div class="panel-day">내 프로필</div><button class="close-btn" data-close="1">닫기</button></div>
+      <div class="field2">
+        <label class="field"><span class="field-lab">키 (cm)</span><input class="input" id="pf-h" type="number" inputmode="numeric" value="${esc(p.height)}" placeholder="170"></label>
+        <label class="field"><span class="field-lab">몸무게 (kg)</span><input class="input" id="pf-w" type="number" inputmode="numeric" value="${esc(p.weight)}" placeholder="65"></label>
+      </div>
+      <div class="field2">
+        <label class="field"><span class="field-lab">나이</span><input class="input" id="pf-a" type="number" inputmode="numeric" value="${esc(p.age)}" placeholder="30"></label>
+        <div class="field"><span class="field-lab">성별</span><div class="sex-row">
+          <button class="sex-btn ${p.sex==="male"?"active":""}" data-sex="male">남</button>
+          <button class="sex-btn ${p.sex==="female"?"active":""}" data-sex="female">여</button>
+        </div></div>
+      </div>
+      ${bmr?`<div class="bmr-box">기초대사량(BMR) 약 <b class="accent">${bmr.toLocaleString()}</b> kcal/일</div>`:""}
+      <div style="margin-top:14px"><span class="field-lab">시작일</span>
+        <input class="input" id="pf-start" type="date" value="${state.startDate||todayStr()}" style="margin-top:6px"></div>
+      <p class="note">* 칼로리는 MET 공식(MET×체중×시간) 기반 추정치예요.</p>
+    </div>
+  </div>`;
+}
+
+function bindProfile(mount){
+  const closeAll = ()=>{ ui.showProfile=false; renderModal(); };
+  mount.querySelectorAll("[data-close]").forEach(el=> el.onclick=(e)=>{ if(e.target===el) closeAll(); });
+  const stop = mount.querySelector("[data-stop]"); if(stop) stop.onclick=e=>e.stopPropagation();
+
+  const h=mount.querySelector("#pf-h"), w=mount.querySelector("#pf-w"), a=mount.querySelector("#pf-a"), st=mount.querySelector("#pf-start");
+  function upd(){ state.profile.height=h.value; state.profile.weight=w.value; state.profile.age=a.value; save();
+    // refresh bmr line without losing focus: only re-render on blur
+  }
+  [h,w,a].forEach(inp=> inp.oninput=upd);
+  [h,w,a].forEach(inp=> inp.onblur=()=>{ save(); renderModal(); render(); });
+  st.onchange=()=>{ if(st.value){ state.startDate=st.value; save(); render(); renderModal(); } };
+  mount.querySelectorAll("[data-sex]").forEach(b=> b.onclick=()=>{ state.profile.sex=b.getAttribute("data-sex"); save(); renderModal(); });
+}
+
+function dayModalHtml(){
+  const n = ui.activeDay;
+  const d = state.days[n];
+  const dr = ui.draft;
+  const todayNum = currentDayNumber(state.startDate);
+  const dt = dateOfDay(state.startDate, n);
+  const dateLbl = `${dt.getMonth()+1}/${dt.getDate()} (${WEEKDAYS[dt.getDay()]})`;
+  const met = (INTENSITY.find(i=>i.key===dr.intensity)||{}).met||5;
+  const previewCals = calcCalories(met, +state.profile.weight, +dr.minutes);
+
+  const thumb = d.videoId
+    ? `<a class="thumb" href="https://www.youtube.com/watch?v=${d.videoId}" target="_blank" rel="noopener">
+         <img src="https://img.youtube.com/vi/${d.videoId}/hqdefault.jpg" alt="썸네일">
+         <span class="thumb-play">▶</span>
+         ${d.title?`<span class="thumb-title">${esc(d.title)}</span>`:""}
+       </a>`
+    : `<div class="thumb-empty">아직 영상이 없어요</div>`;
+
+  const intBtns = INTENSITY.map(it=>{
+    const active = dr.intensity===it.key;
+    return `<button class="int-btn ${active?"active":""}" data-int="${it.key}" style="${active?`background:${it.color}`:""}">
+      <span class="int-lab">${it.label}</span><span class="int-desc">${it.desc}</span></button>`;
+  }).join("");
+
+  const calLine = state.profile.weight
+    ? `예상 소모 <b style="color:var(--accent);font-size:22px">${previewCals}</b> kcal`
+    : `<span style="color:var(--muted)">프로필에 몸무게를 넣으면 칼로리가 계산돼요</span>`;
+
+  return `
+  <div class="overlay" data-close="1">
+    <div class="panel" data-stop="1">
+      <div class="panel-head">
+        <div>
+          <div class="panel-kicker">DAY ${n===todayNum?"· 오늘":""}</div>
+          <div class="panel-day">${n}<span class="panel-date">${dateLbl}</span></div>
+        </div>
+        <button class="close-btn" data-close="1">닫기</button>
+      </div>
+      ${thumb}
+      <input class="input2" id="d-url" placeholder="유튜브 링크 붙여넣기" value="${esc(dr.url)}">
+      <input class="input2" id="d-title" placeholder="영상 이름 (선택)" value="${esc(dr.title)}">
+      <div class="section-lab">⚡ 운동 강도</div>
+      <div class="int-row">${intBtns}</div>
+      <div class="section-lab">운동 시간 (분)</div>
+      <input class="input2" id="d-min" type="number" inputmode="numeric" placeholder="예: 30" value="${esc(dr.minutes)}">
+      <div class="cal-preview" id="cal-line">${calLine}</div>
+      <button class="save-btn" id="d-save">＋ 기록 저장</button>
+      <div class="check-row">
+        <button class="big-btn done-btn ${d.status==="done"?"active":""}" id="d-done">내가 해냄~</button>
+        <button class="big-btn pass-btn ${d.status==="pass"?"active":""}" id="d-pass">오늘은 패쓰~</button>
+      </div>
+      <button class="clear-btn" id="d-clear">🗑 이 날 기록 비우기</button>
+    </div>
+  </div>`;
+}
+
+function bindDay(mount){
+  const n = ui.activeDay;
+  const close = ()=>{ ui.activeDay=null; ui.draft=null; renderModal(); };
+  mount.querySelectorAll("[data-close]").forEach(el=> el.onclick=(e)=>{ if(e.target===el) close(); });
+  const stop = mount.querySelector("[data-stop]"); if(stop) stop.onclick=e=>e.stopPropagation();
+
+  const url=mount.querySelector("#d-url"), title=mount.querySelector("#d-title"), min=mount.querySelector("#d-min");
+  url.oninput=()=>ui.draft.url=url.value;
+  title.oninput=()=>ui.draft.title=title.value;
+  min.oninput=()=>{ ui.draft.minutes=min.value; updateCalLine(mount); };
+
+  mount.querySelectorAll("[data-int]").forEach(b=> b.onclick=()=>{
+    ui.draft.intensity=b.getAttribute("data-int");
+    // update active styles + cal line without full rerender (keep focus)
+    mount.querySelectorAll(".int-btn").forEach(x=>{ x.classList.remove("active"); x.style.background=""; });
+    const it=INTENSITY.find(i=>i.key===ui.draft.intensity);
+    b.classList.add("active"); b.style.background=it.color;
+    updateCalLine(mount);
+  });
+
+  function commitDraft(){
+    const dr=ui.draft;
+    const vid=getVideoId(dr.url);
+    const met=(INTENSITY.find(i=>i.key===dr.intensity)||{}).met||5;
+    const cals=calcCalories(met, +state.profile.weight, +dr.minutes);
+    state.days[n]={ ...state.days[n], url:dr.url, videoId:vid, title:dr.title, intensity:dr.intensity, minutes:dr.minutes, calories:cals };
+    save();
+  }
+
+  mount.querySelector("#d-save").onclick=()=>{ commitDraft(); renderModal(); render(); };
+  mount.querySelector("#d-done").onclick=()=>{ commitDraft(); state.days[n].status="done"; save(); render(); close(); };
+  mount.querySelector("#d-pass").onclick=()=>{ state.days[n].status="pass"; save(); render(); close(); };
+  mount.querySelector("#d-clear").onclick=()=>{ state.days[n]=emptyDay(); ui.draft={url:"",title:"",intensity:"moderate",minutes:""}; save(); render(); renderModal(); };
+}
+
+function updateCalLine(mount){
+  const line=mount.querySelector("#cal-line");
+  if(!line) return;
+  if(!state.profile.weight){ line.innerHTML=`<span style="color:var(--muted)">프로필에 몸무게를 넣으면 칼로리가 계산돼요</span>`; return; }
+  const met=(INTENSITY.find(i=>i.key===ui.draft.intensity)||{}).met||5;
+  const c=calcCalories(met, +state.profile.weight, +ui.draft.minutes);
+  line.innerHTML=`예상 소모 <b style="color:var(--accent);font-size:22px">${c}</b> kcal`;
+}
+
+// ---- init ----
+load();
+render();
+</script>
+</body>
+</html>
